@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  title: EV Charger TOU Pricing API
+  version: 1.0.0
+  description: Charger-specific time-of-use pricing API backed by PostgreSQL.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /v1/chargers:
+    post:
+      summary: Create a charger
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChargerRequest'
+      responses:
+        '201':
+          description: Created charger
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Charger'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/chargers/{chargerId}/tou-pricing:
+    get:
+      summary: Get the active TOU schedule for a charger and date
+      parameters:
+        - $ref: '#/components/parameters/ChargerId'
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Active TOU schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TOUSchedule'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Replace a charger's full TOU schedule
+      parameters:
+        - $ref: '#/components/parameters/ChargerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertPricingRequest'
+      responses:
+        '200':
+          description: Replaced TOU schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TOUSchedule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/chargers/{chargerId}/tou-pricing/current:
+    get:
+      summary: Get the active rate for a charger at a local date and time
+      parameters:
+        - $ref: '#/components/parameters/ChargerId'
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: time
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^([01][0-9]|2[0-3]):([0-5][0-9])$'
+      responses:
+        '200':
+          description: Active price period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentPrice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/tou-pricing/bulk:
+    post:
+      summary: Replace the same full TOU schedule for multiple chargers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkPricingRequest'
+      responses:
+        '200':
+          description: Updated charger IDs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedChargers:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  parameters:
+    ChargerId:
+      name: chargerId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Charger or schedule not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    Charger:
+      type: object
+      required: [id, name, timeZone]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        latitude:
+          type: string
+        longitude:
+          type: string
+        timeZone:
+          type: string
+          example: America/New_York
+    CreateChargerRequest:
+      allOf:
+        - $ref: '#/components/schemas/Charger'
+    PricingPeriod:
+      type: object
+      required: [startTime, endTime, pricePerKwh]
+      properties:
+        startTime:
+          type: string
+          example: '00:00'
+        endTime:
+          type: string
+          example: '06:00'
+        pricePerKwh:
+          type: string
+          pattern: '^\d+(\.\d{1,4})?$'
+          example: '0.1500'
+    UpsertPricingRequest:
+      type: object
+      required: [effectiveDate, currency, periods]
+      properties:
+        effectiveDate:
+          type: string
+          format: date
+        expiresDate:
+          type: string
+          format: date
+        currency:
+          type: string
+          example: USD
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricingPeriod'
+    BulkPricingRequest:
+      allOf:
+        - $ref: '#/components/schemas/UpsertPricingRequest'
+        - type: object
+          required: [chargerIds]
+          properties:
+            chargerIds:
+              type: array
+              items:
+                type: string
+    TOUSchedule:
+      allOf:
+        - type: object
+          required: [chargerId, timeZone]
+          properties:
+            chargerId:
+              type: string
+            timeZone:
+              type: string
+        - $ref: '#/components/schemas/UpsertPricingRequest'
+    CurrentPrice:
+      type: object
+      required: [chargerId, date, time, currency, timeZone, pricingPeriod]
+      properties:
+        chargerId:
+          type: string
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        currency:
+          type: string
+        timeZone:
+          type: string
+        pricingPeriod:
+          $ref: '#/components/schemas/PricingPeriod'
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

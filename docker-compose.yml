@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tou_pricing
+      POSTGRES_USER: tou
+      POSTGRES_PASSWORD: tou
+    ports:
+      - "5433:5432"
+    volumes:
+      - tou_pricing_data:/var/lib/postgresql/data
+
+volumes:
+  tou_pricing_data:
