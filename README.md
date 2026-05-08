@@ -2,7 +2,7 @@
 
 A Go + Gin REST API backed by PostgreSQL for storing and retrieving charger-specific time-of-use pricing for EV chargers.
 
-This README is focused on getting the application running on a new machine. For the deeper project summary, database schema, API contracts, assumptions, and design notes, see [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md).
+This README is focused on getting the application running on a new machine.
 
 ## What This App Does
 
@@ -329,10 +329,3 @@ docker compose down
 docker compose up -d db
 make migrate
 ```
-
-## More Documentation
-
-- [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md): design summary, schema, API contracts, assumptions.
-- [PROJECT_DEEP_DIVE.md](PROJECT_DEEP_DIVE.md): detailed presenter notes and design rationale.
-- [PROJECT_REVIEW_AND_FUTURE_IMPROVEMENTS.md](PROJECT_REVIEW_AND_FUTURE_IMPROVEMENTS.md): skipped items, future improvements, and production hardening ideas.
-- [openapi.yaml](openapi.yaml): machine-readable OpenAPI specification.
